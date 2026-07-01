@@ -1,0 +1,11 @@
+flask
+pyyaml
+numpy
+pandas
+torch
+scikit-learn
+openapi-spec-validator
+flask-cors
+flask-socketio
+python-socketio
+python-engineio

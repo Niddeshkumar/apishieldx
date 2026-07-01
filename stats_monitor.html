@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard Stats Checker</title>
+    <style>
+        body { font-family: Arial; margin: 20px; background: #f5f5f5; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { color: #667eea; }
+        .stats-box { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 20px 0; }
+        .stat { padding: 15px; border: 2px solid #667eea; border-radius: 6px; background: #f9f9f9; }
+        .stat-label { color: #888; font-size: 0.9em; text-transform: uppercase; }
+        .stat-value { font-size: 2em; font-weight: bold; color: #667eea; }
+        .stat.danger { border-color: #fc8181; color: #fc8181; }
+        .stat.danger .stat-value { color: #fc8181; }
+        .stat.warning { border-color: #f6ad55; }
+        .stat.warning .stat-value { color: #f6ad55; }
+        .button { padding: 10px 20px; background: #667eea; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 1em; margin-top: 20px; }
+        .button:hover { background: #764ba2; }
+        .refresh-time { color: #888; font-size: 0.9em; margin-top: 10px; }
+        .chart { margin-top: 20px; padding: 15px; background: #f9f9f9; border-radius: 6px; }
+        .chart-item { display: flex; justify-content: space-between; margin: 5px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Dashboard Statistics Monitor</h1>
+        <p>This page auto-refreshes every 2 seconds to show all dashboard statistics.</p>
+        
+        <div class="stats-box" id="statsContainer">
+            <div class="stat">
+                <div class="stat-label">Total Requests</div>
+                <div class="stat-value" id="totalRequests">-</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Valid Requests</div>
+                <div class="stat-value" id="validRequests">-</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Pass Rate</div>
+                <div class="stat-value" id="passRate">-</div>
+            </div>
+            <div class="stat warning">
+                <div class="stat-label">Anomalies Detected</div>
+                <div class="stat-value" id="anomalies">-</div>
+            </div>
+            <div class="stat danger">
+                <div class="stat-label">Blocked Requests</div>
+                <div class="stat-value" id="blocked">-</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Score Ranges</div>
+                <div id="scoreRanges" style="font-size: 0.8em; color: #666;"></div>
+            </div>
+        </div>
+
+        <h3>📈 Method Distribution</h3>
+        <div class="chart" id="methodsChart"></div>
+
+        <button class="button" onclick="manualRefresh()">🔄 Refresh Now</button>
+        <div class="refresh-time" id="refreshTime">Auto-updating...</div>
+    </div>
+
+    <script>
+        async function updateStats() {
+            try {
+                const response = await fetch('http://localhost:5000/api/stats');
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Update main stats
+                    document.getElementById('totalRequests').textContent = data.total_requests;
+                    document.getElementById('validRequests').textContent = data.valid_requests;
+                    document.getElementById('passRate').textContent = data.validation_pass_rate + '%';
+                    document.getElementById('anomalies').textContent = data.anomalies_detected;
+                    document.getElementById('blocked').textContent = data.blocked_requests;
+                    
+                    // Score ranges
+                    let scoreHTML = '<div style="font-size: 0.85em;">';
+                    for (const [range, count] of Object.entries(data.score_ranges)) {
+                        scoreHTML += `<div>${range}: ${count}</div>`;
+                    }
+                    scoreHTML += '</div>';
+                    document.getElementById('scoreRanges').innerHTML = scoreHTML;
+                    
+                    // Methods
+                    let methodsHTML = '';
+                    for (const [method, count] of Object.entries(data.methods)) {
+                        methodsHTML += `<div class="chart-item"><span>${method}</span><strong>${count}</strong></div>`;
+                    }
+                    document.getElementById('methodsChart').innerHTML = methodsHTML;
+                    
+                    // Update time
+                    const now = new Date().toLocaleTimeString();
+                    document.getElementById('refreshTime').textContent = 'Last updated: ' + now;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('refreshTime').textContent = 'ERROR: Cannot connect to server';
+            }
+        }
+
+        function manualRefresh() {
+            updateStats();
+            alert('Refreshed!');
+        }
+
+        // Auto-refresh every 2 seconds
+        updateStats();
+        setInterval(updateStats, 2000);
+    </script>
+</body>
+</html>
